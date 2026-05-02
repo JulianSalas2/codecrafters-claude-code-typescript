@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-
+import fs from "fs";
 async function main() {
   const [, , flag, prompt] = process.argv;
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -42,6 +42,24 @@ async function main() {
     ],
   });
 
+  //Obtenga el mensaje de la primera opción y luego extraiga la primera llamada de herramienta de la tool_calls array.
+  const message = response.choices[0].message;
+  const toolCall = message.tool_calls?.[0];
+  //Lea el nombre de la función para determinar qué herramienta ejecutar.
+  const functionName = toolCall?.type === "function" ? toolCall.function.name : null;
+  //Analice los argumentos de la función como una cadena JSON para obtener los parámetros.
+  const functionArgs = toolCall?.type === "function" ? toolCall.function.arguments : null;
+  //Su programa debe realizar la acción solicitada. Para el Read herramienta, utilice la biblioteca del sistema de archivos de su idioma para leer el archivo solicitado file_path.
+  const executeTool = () => {
+    if (functionName === "Read") {
+      // TODO: Implement file reading logic here
+      //utilice la biblioteca del sistema de archivos de su idioma para leer el archivo solicitado file_path.
+      const fileContent = fs.readFileSync(functionArgs as string, "utf-8");
+      // Imprima el resultado de la ejecución de la herramienta. Para el Read herramienta, imprima el contenido del archivo sin procesar directamente en stdout (solo el contenido, sin etiquetas ni formato).
+      console.log(fileContent);
+    }
+  };
+
   if (!response.choices || response.choices.length === 0) {
     throw new Error("no choices in response");
   }
@@ -50,7 +68,8 @@ async function main() {
   console.error("Logs from your program will appear here!");
 
   // TODO: Uncomment the lines below to pass the first stage
-  console.log(response.choices[0].message.content);
+  // console.log(response.choices[0].message.content);
+  executeTool();
 }
 
 main();
