@@ -75,34 +75,30 @@ async function main() {
     });
     
     for (const toolCall of response.choices[0].message.tool_calls || []) {
-      const args = JSON.parse(toolCall.type === "function" ? toolCall.function.arguments : "");
-      const fileContent = fs.readFileSync(args.file_path, "utf-8");
-
-      messages.push(
-        {
-          role: "tool",
-          content: fileContent,
-          tool_call_id: toolCall.id
-        }
-      );
-    }
-    
-    //Analice los argumentos para extraer el file_path y content
-    for (const toolCall of response.choices[0].message.tool_calls || []) {
-      if (toolCall.type === "function" && toolCall.function.name === "Write") {
+      if (toolCall.type === "function") {
         const args = JSON.parse(toolCall.function.arguments);
-        //Escriba el contenido en el archivo
-        fs.writeFileSync(args.file_path, args.content)
-        //Agregue el resultado a los mensajes como un mensaje de herramienta (como con Read)
-        messages.push(
-          {
-            role: "tool",
-            content: args.content,
-            tool_call_id: toolCall.id
-          }
-        );
+        if (toolCall.function.name === "Read") {
+          const fileContent = fs.readFileSync(args.file_path, "utf-8");
+          messages.push(
+            { 
+              role: "tool",
+              content: fileContent,
+              tool_call_id: toolCall.id
+            }
+          );
+        } else if (toolCall.function.name === "Write") {
+          fs.writeFileSync(args.file_path, args.content);
+          messages.push(
+            { 
+              role: "tool", 
+              content: args.content, 
+              tool_call_id: toolCall.id 
+            }
+          );
+        }
       }
     }
+
 
     if (!response.choices[0].message.tool_calls || response.choices[0].message.tool_calls.length === 0) {
       const content = response.choices[0].message.content;
