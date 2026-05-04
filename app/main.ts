@@ -18,24 +18,46 @@ async function main() {
     baseURL: baseURL,
   });
 
-
-  //Obtenga el mensaje de la primera opción y luego extraiga la primera llamada de herramienta de la tool_calls array.
-  const message = response.choices[0].message;
-  const toolCall = message.tool_calls?.[0];
-  //Lea el nombre de la función para determinar qué herramienta ejecutar.
-  const functionName = toolCall?.type === "function" ? toolCall.function.name : null;
-  //Analice los argumentos de la función como una cadena JSON para obtener los parámetros.
-  const functionArgs = toolCall?.type === "function" ? toolCall.function.arguments : null;
-  //Su programa debe realizar la acción solicitada. Para el Read herramienta, utilice la biblioteca del sistema de archivos de su idioma para leer el archivo solicitado file_path.
-  const executeTool = () => {
-    if (functionName === "Read") {
-      // TODO: Implement file reading logic here
-      const args = JSON.parse(functionArgs as string);
-      const fileContent = fs.readFileSync(args.file_path, "utf-8");
-      // Imprima el resultado de la ejecución de la herramienta. Para el Read herramienta, imprima el contenido del archivo sin procesar directamente en stdout (solo el contenido, sin etiquetas ni formato).
-      console.log(fileContent);
-    }
-  };
+  // const response = await client.chat.completions.create({
+  //   model: "anthropic/claude-haiku-4.5",
+  //   messages: [{ role: "user", content: prompt }],
+  //   tools: [
+  //     {
+  //       type: "function",
+  //       function: {
+  //         name: "Read",
+  //         description: "Read and return the contents of a file",
+  //         parameters: {
+  //           type: "object",
+  //           properties: {
+  //             file_path: {
+  //               type: "string",
+  //               description: "The path to the file to read",
+  //             },
+  //           },
+  //           required: ["file_path"],
+  //         },
+  //       },
+  //     },
+  //   ],
+  // });
+  // //Obtenga el mensaje de la primera opción y luego extraiga la primera llamada de herramienta de la tool_calls array.
+  // const message = response.choices[0].message;
+  // const toolCall = message.tool_calls?.[0];
+  // //Lea el nombre de la función para determinar qué herramienta ejecutar.
+  // const functionName = toolCall?.type === "function" ? toolCall.function.name : null;
+  // //Analice los argumentos de la función como una cadena JSON para obtener los parámetros.
+  // const functionArgs = toolCall?.type === "function" ? toolCall.function.arguments : null;
+  // //Su programa debe realizar la acción solicitada. Para el Read herramienta, utilice la biblioteca del sistema de archivos de su idioma para leer el archivo solicitado file_path.
+  // const executeTool = () => {
+  //   if (functionName === "Read") {
+  //     // TODO: Implement file reading logic here
+  //     const args = JSON.parse(functionArgs as string);
+  //     const fileContent = fs.readFileSync(args.file_path, "utf-8");
+  //     // Imprima el resultado de la ejecución de la herramienta. Para el Read herramienta, imprima el contenido del archivo sin procesar directamente en stdout (solo el contenido, sin etiquetas ni formato).
+  //     console.log(fileContent);
+  //   }
+  // };
 
   //Ya tienes un historial de conversación inicial: el messages matriz con el mensaje del usuario. Ahora necesitas almacenar esta matriz para que pueda persistir en todas las iteraciones, ya que el bucle le agregará continuamente nuevos mensajes: [
   //   { "role": "user", "content": "Summarize the README for me." }
@@ -115,19 +137,19 @@ async function main() {
   }
 
 
-  if (!response.choices || response.choices.length === 0) {
-    throw new Error("no choices in response");
-  }
+  // if (!response.choices || response.choices.length === 0) {
+  //   throw new Error("no choices in response");
+  // }
 
   // You can use print statements as follows for debugging, they'll be visible when running tests.
   console.error("Logs from your program will appear here!");
 
   // TODO: Uncomment the lines below to pass the first stage
-  if(response.choices[0].message.tool_calls && response.choices[0].message.tool_calls.length > 0) {
-    executeTool();
-  } else {
-    console.log(response.choices[0].message.content);
-  }
+  // if(response.choices[0].message.tool_calls && response.choices[0].message.tool_calls.length > 0) {
+  //   executeTool();
+  // } else {
+  //   console.log(response.choices[0].message.content);
+  // }
 }
 
 main();
