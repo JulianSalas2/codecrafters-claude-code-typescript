@@ -53,8 +53,8 @@ async function main() {
   const executeTool = () => {
     if (functionName === "Read") {
       // TODO: Implement file reading logic here
-      //utilice la biblioteca del sistema de archivos de su idioma para leer el archivo solicitado file_path.
-      const fileContent = fs.readFileSync(functionArgs as string, "utf-8");
+      const args = JSON.parse(functionArgs as string);
+      const fileContent = fs.readFileSync(args.file_path, "utf-8");
       // Imprima el resultado de la ejecución de la herramienta. Para el Read herramienta, imprima el contenido del archivo sin procesar directamente en stdout (solo el contenido, sin etiquetas ni formato).
       console.log(fileContent);
     }
@@ -68,8 +68,11 @@ async function main() {
   console.error("Logs from your program will appear here!");
 
   // TODO: Uncomment the lines below to pass the first stage
-  // console.log(response.choices[0].message.content);
-  executeTool();
+  if(message.tool_calls && message.tool_calls.length > 0) {
+    executeTool();
+  } else {
+    console.log(response.choices[0].message.content);
+  }
 }
 
 main();
