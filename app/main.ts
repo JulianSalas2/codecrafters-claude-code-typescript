@@ -60,6 +60,83 @@ async function main() {
     }
   };
 
+  //Ya tienes un historial de conversación inicial: el messages matriz con el mensaje del usuario. Ahora necesitas almacenar esta matriz para que pueda persistir en todas las iteraciones, ya que el bucle le agregará continuamente nuevos mensajes: [
+  //   { "role": "user", "content": "Summarize the README for me." }
+  // ]
+  const messages = [
+    { role: "user", content: prompt, tool_calls: [{ id: toolCall?.id, type: toolCall?.type, function: { name: toolCall?.type === "function" ? toolCall.function.name : "", arguments: toolCall?.type === "function" ? toolCall.function.arguments : "" } }] }
+  ];
+
+  //Inicie el bucle con la misma solicitud de API que ya tiene (enviando su messages y especificaciones de herramientas para el modelo). La diferencia es que esta solicitud ahora se encuentra en un bucle, lo que le permite ejecutarse varias veces.
+  //Esta peticion en codigo seria :
+  /*
+  const response = await openai.chat.completions.create({
+    model: "claude-sonnet-4-5-20250929",
+    messages: messages,
+    tools: tools,
+  });
+  */
+  //ahora iteramos sobre los mensajes el response.choices[0].message.content es el mensaje que devuelve el modelo
+  for (const message of messages) {
+    const response = await client.chat.completions.create({
+      model: "anthropic/claude-haiku-4.5",
+      messages: [
+        {
+          role: "user",
+          content: message.content,
+        },
+      ],
+    });
+    //  //Cualquiera que sea el mensaje que devuelva el modelo, agréguelo a su messages array. Si el modelo desea utilizar una herramienta, la respuesta contendrá una tool_calls matriz:
+    messages.push({
+      role: "assistant",
+      content: response.choices[0].message.content || "",
+      tool_calls: [
+    {
+      id: "call_abc123",
+      type: "function",
+      function: {
+        name: "Read",
+        arguments: "{\"file_path\": \"README.md\"}"
+      }
+    }
+    ]
+    });
+    //Verifique la respuesta del modelo para ver si solicita utilizar alguna herramienta. Si hay llamadas a herramientas presentes:
+    //a. Ejecute cada herramienta solicitada (pero no imprima su resultado en stdout).
+    if (message.tool_calls && message.tool_calls.length > 0) {
+      executeTool();
+      messages.push({
+        role: "tool",
+        content: "Tool executed successfully",
+        tool_calls: [
+          {
+            id: message.tool_calls[0].id,
+            type: message.tool_calls[0].type,
+            function: {
+              name: message.tool_calls[0].function.name,
+              arguments: message.tool_calls[0].function.arguments
+            }
+          }
+        ]
+      });
+    }
+    //b. Agregue el resultado de cada llamada de herramienta a su messages array. El resultado de cada herramienta debe:
+    // Tener el role campo establecido en "tool"
+    // Haga referencia a la correspondiente tool_call_id
+    // Incluya el resultado de la llamada a la herramienta como su content
+    // {
+    //   "role": "tool",
+    //   "tool_call_id": "call_abc123",
+    //   "content": "# My Project\n\nChemical expiry period: 6 months"
+    // }
+
+
+    const content = response.choices[0].message.content;
+    console.log(content);
+  }
+
+
   if (!response.choices || response.choices.length === 0) {
     throw new Error("no choices in response");
   }
