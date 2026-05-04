@@ -78,10 +78,6 @@ async function main() {
   */
   //ahora iteramos sobre los mensajes el response.choices[0].message.content es el mensaje que devuelve el modelo
   while (true) {
-    const response = await client.chat.completions.create({
-      model: "anthropic/claude-haiku-4.5",
-      messages: messages,
-    });
     //  //Cualquiera que sea el mensaje que devuelva el modelo, agréguelo a su messages array. Si el modelo desea utilizar una herramienta, la respuesta contendrá una tool_calls matriz:
     messages.push({
       role: "assistant",
