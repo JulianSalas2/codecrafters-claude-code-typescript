@@ -109,14 +109,16 @@ async function main() {
     
     for (const toolCall of response.choices[0].message.tool_calls || []) {
       const args = JSON.parse(toolCall.type === "function" ? toolCall.function.arguments : "");
-      const readArg = fs.readFileSync(args.file_path, "utf-8");
-      messages.push({
-        role: "tool",
-        content: readArg,
-        tool_call_id: toolCall.id,
-      });
+      const fileContent = fs.readFileSync(args.file_path, "utf-8");
+      messages.push(
+        {
+          role: "tool",
+          content: fileContent,
+          tool_call_id: toolCall.id
+        }
+      );
       console.log("Args:", args);
-      console.log("Read arg:", readArg);
+      console.log("Read arg:", fileContent);
     }
     
     if (!response.choices[0].message.tool_calls || response.choices[0].message.tool_calls.length === 0) {
