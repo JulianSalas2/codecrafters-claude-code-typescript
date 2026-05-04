@@ -91,21 +91,13 @@ async function main() {
     for (const toolCall of response.choices[0].message.tool_calls || []) {
       if (toolCall.type === "function" && toolCall.function.name === "Write") {
         const args = JSON.parse(toolCall.function.arguments);
-        //Verifique si el archivo existe
-        const fileExists = fs.existsSync(args.file_path);
-        if (!fileExists) {
-          fs.writeFileSync(args.file_path, "");
-        }
-        //Si el archivo existe, sobrescríbalo con el nuevo contenido
-        const fileContent = fs.readFileSync(args.file_path, "utf-8");
-        if (fileContent !== args.content) {
-          fs.writeFileSync(args.file_path, args.content);
-        }
+        //Escriba el contenido en el archivo
+        fs.writeFileSync(args.file_path, args.content)
         //Agregue el resultado a los mensajes como un mensaje de herramienta (como con Read)
         messages.push(
           {
             role: "tool",
-            content: fileContent,
+            content: args.content,
             tool_call_id: toolCall.id
           }
         );
