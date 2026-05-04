@@ -117,8 +117,6 @@ async function main() {
           tool_call_id: toolCall.id
         }
       );
-      console.log("Args:", args);
-      console.log("Read arg:", fileContent);
     }
     
     if (!response.choices[0].message.tool_calls || response.choices[0].message.tool_calls.length === 0) {
