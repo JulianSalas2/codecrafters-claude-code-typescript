@@ -121,6 +121,7 @@ async function main() {
         } else if (toolCall.function.name === "Bash") {
           const {stdout, stderr} = await execAsync(args.command, {encoding: "utf8"});
           const output = (stdout) + (stderr);
+          console.log(output);
           messages.push(
             { 
               role: "tool", 
