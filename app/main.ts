@@ -103,17 +103,8 @@ async function main() {
     //  //Cualquiera que sea el mensaje que devuelva el modelo, agréguelo a su messages array. Si el modelo desea utilizar una herramienta, la respuesta contendrá una tool_calls matriz:
     messages.push({
       role: "assistant",
-      content: response.choices[0].message.content || "",
-      tool_calls: [
-    {
-      id: "call_abc123",
-      type: "function",
-      function: {
-        name: "Read",
-        arguments: "{\"file_path\": \"README.md\"}"
-      }
-    }
-    ]
+      content: response.choices[0].message.content,
+      tool_calls: response.choices[0].message.tool_calls
     });
     //Verifique la respuesta del modelo para ver si solicita utilizar alguna herramienta. Si hay llamadas a herramientas presentes:
     //a. Ejecute cada herramienta solicitada (pero no imprima su resultado en stdout).
