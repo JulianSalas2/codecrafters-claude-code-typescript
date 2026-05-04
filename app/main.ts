@@ -77,7 +77,7 @@ async function main() {
   });
   */
   //ahora iteramos sobre los mensajes el response.choices[0].message.content es el mensaje que devuelve el modelo
-  for (const message of messages) {
+  while (true) {
     const response = await client.chat.completions.create({
       model: "anthropic/claude-haiku-4.5",
       messages: [
@@ -106,6 +106,10 @@ async function main() {
     //a. Ejecute cada herramienta solicitada (pero no imprima su resultado en stdout).
     if (message.tool_calls && message.tool_calls.length > 0) {
       executeTool();
+      ////b. Agregue el resultado de cada llamada de herramienta a su messages array. El resultado de cada herramienta debe:
+      // Tener el role campo establecido en "tool"
+      // Haga referencia a la correspondiente tool_call_id
+      // Incluya el resultado de la llamada a la herramienta como su content
       messages.push({
         role: "tool",
         content: "Tool executed successfully",
@@ -114,26 +118,19 @@ async function main() {
             id: message.tool_calls[0].id,
             type: message.tool_calls[0].type,
             function: {
-              name: message.tool_calls[0].function.name,
-              arguments: message.tool_calls[0].function.arguments
+              name: message.tool_calls[0].type === "function" ? message.tool_calls[0].function.name : "",
+              arguments: message.tool_calls[0].type === "function" ? message.tool_calls[0].function.arguments : ""
             }
           }
         ]
       });
     }
-    //b. Agregue el resultado de cada llamada de herramienta a su messages array. El resultado de cada herramienta debe:
-    // Tener el role campo establecido en "tool"
-    // Haga referencia a la correspondiente tool_call_id
-    // Incluya el resultado de la llamada a la herramienta como su content
-    // {
-    //   "role": "tool",
-    //   "tool_call_id": "call_abc123",
-    //   "content": "# My Project\n\nChemical expiry period: 6 months"
-    // }
-
-
-    const content = response.choices[0].message.content;
-    console.log(content);
+    //Continúe el bucle hasta que el modelo responda sin solicitar ninguna herramienta (cuando tool_calls falta o está vacío). En este punto, imprima el mensaje final content a stdout y salir.
+    if (!message.tool_calls || message.tool_calls.length === 0) {
+      const content = response.choices[0].message.content;
+      console.log(content);
+      break;
+    }
   }
 
 
