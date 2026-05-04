@@ -106,20 +106,19 @@ async function main() {
       content: response.choices[0].message.content,
       tool_calls: response.choices[0].message.tool_calls
     });
-    //Verifique la respuesta del modelo para ver si solicita utilizar alguna herramienta. Si hay llamadas a herramientas presentes:
-    //a. Ejecute cada herramienta solicitada (pero no imprima su resultado en stdout).
-    if (response.choices[0].message.tool_calls && response.choices[0].message.tool_calls.length > 0) {
-      ////b. Agregue el resultado de cada llamada de herramienta a su messages array. El resultado de cada herramienta debe:
-      // Tener el role campo establecido en "tool"
-      // Haga referencia a la correspondiente tool_call_id
-      // Incluya el resultado de la llamada a la herramienta como su content
+    
+    for (const toolCall of response.choices[0].message.tool_calls || []) {
+      const args = JSON.parse(toolCall.type === "function" ? toolCall.function.arguments : "");
+      const readArg = fs.readFileSync(args.file_path, "utf-8");
       messages.push({
         role: "tool",
-        content: "Tool executed successfully",
-        tool_call_id: response.choices[0].message.tool_calls[0].id,
+        content: readArg,
+        tool_call_id: toolCall.id,
       });
+      console.log("Args:", args);
+      console.log("Read arg:", readArg);
     }
-    //Continúe el bucle hasta que el modelo responda sin solicitar ninguna herramienta (cuando tool_calls falta o está vacío). En este punto, imprima el mensaje final content a stdout y salir.
+    
     if (!response.choices[0].message.tool_calls || response.choices[0].message.tool_calls.length === 0) {
       const content = response.choices[0].message.content;
       console.log(content);
