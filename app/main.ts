@@ -122,11 +122,14 @@ async function main() {
           // - signal: La señal que causó la terminación del proceso
           // La diferencia entre exec y execSync es que exec es asíncrono y execSync es síncrono lo que significa que execSync bloquea la ejecución del programa hasta que el comando termine y esto puede causar problemas de performance asi que es mejor usar exec, el mejor a utilizar en este caso es exec porque no bloquea la ejecución del programa.
           const result = exec(args.command);
+          console.log(`Result: ${JSON.stringify(result)}`);
           //Capture tanto stdout como stderr desde el comando
           const output = (result.stdout?.toString() || "") + (result.stderr?.toString() || "");
+          console.log(`Output: ${output}`);
           //Devuelve la salida del comando (o un mensaje de error si falló) al modelo como un mensaje de herramienta
           //Por ejemplo, si el comando es rm README_old.md, ejecútelo y devuelva el resultado (que estará vacío si tiene éxito).
           console.error(`Command: ${args.command}`);
+          console.log(`message: ${JSON.stringify(messages)}`);
           messages.push(
             { 
               role: "tool", 
