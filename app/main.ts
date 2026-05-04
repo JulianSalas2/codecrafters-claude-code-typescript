@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import fs from "fs";
+import { exec } from "child_process";
 async function main() {
   const [, , flag, prompt] = process.argv;
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -64,9 +65,27 @@ async function main() {
             }
           }
         }
+      },
+      {
+        type: "function",
+        function: {
+          name: "Bash",
+          description: "Execute a shell command",
+          parameters: {
+            type: "object",
+            required: ["command"],
+            properties: {
+              command: {
+                type: "string",
+                description: "The command to execute"
+              }
+            }
+          }
+        }
       }
     ],
   });
+
     //Este mensaje es el que devuelve el modelo
     messages.push({
       role: "assistant",
@@ -92,6 +111,26 @@ async function main() {
             { 
               role: "tool", 
               content: args.content, 
+              tool_call_id: toolCall.id 
+            }
+          );
+        } else if (toolCall.function.name === "Bash") {
+          // Ejecutar el comando y capturar la salida. El metodo exec retorna lo siguiente:
+          // - stdout: La salida estándar del comando
+          // - stderr: La salida de error del comando
+          // - status: El código de salida del comando
+          // - signal: La señal que causó la terminación del proceso
+          // La diferencia entre exec y execSync es que exec es asíncrono y execSync es síncrono lo que significa que execSync bloquea la ejecución del programa hasta que el comando termine y esto puede causar problemas de performance asi que es mejor usar exec, el mejor a utilizar en este caso es exec porque no bloquea la ejecución del programa.
+          const result = exec(args.command);
+          //Capture tanto stdout como stderr desde el comando
+          const output = (result.stdout?.toString() || "") + (result.stderr?.toString() || "");
+          //Devuelve la salida del comando (o un mensaje de error si falló) al modelo como un mensaje de herramienta
+          //Por ejemplo, si el comando es rm README_old.md, ejecútelo y devuelva el resultado (que estará vacío si tiene éxito).
+          console.error(`Command: ${args.command}`);
+          messages.push(
+            { 
+              role: "tool", 
+              content: output, 
               tool_call_id: toolCall.id 
             }
           );
