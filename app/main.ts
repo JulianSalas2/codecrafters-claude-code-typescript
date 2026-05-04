@@ -1,6 +1,10 @@
 import OpenAI from "openai";
 import fs from "fs";
 import { exec } from "child_process";
+import { promisify } from "util";
+
+const execAsync = promisify(exec);
+
 async function main() {
   const [, , flag, prompt] = process.argv;
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -115,22 +119,8 @@ async function main() {
             }
           );
         } else if (toolCall.function.name === "Bash") {
-          // Ejecutar el comando y capturar la salida. El metodo exec retorna lo siguiente:
-          // - stdout: La salida estándar del comando
-          // - stderr: La salida de error del comando
-          // - status: El código de salida del comando
-          // - signal: La señal que causó la terminación del proceso
-          // La diferencia entre exec y execSync es que exec es asíncrono y execSync es síncrono lo que significa que execSync bloquea la ejecución del programa hasta que el comando termine y esto puede causar problemas de performance asi que es mejor usar exec, el mejor a utilizar en este caso es exec porque no bloquea la ejecución del programa.
-          //Result: {"_events":{"close":[null],"error":[null]},"_eventsCount":2,"signalCode":null,"exitCode":null,"spawnfile":"/bin/sh","spawnargs":["/bin/sh","-c","ls -1 | grep -i readme"],"pid":46,"killed":false,"stdin":{"fd":null,"flags":"w","mode":438,"flush":false,"bytesWritten":0,"_events":{},"_writableState":{"highWaterMark":65536,"length":0,"corked":0,"writelen":0,"bufferedIndex":0,"pendingcb":0},"_eventsCount":null,"readable":false},"stdout":{"_events":{"close":[null],"data":[null]},"_readableState":{"highWaterMark":65536,"buffer":[],"bufferIndex":0,"length":0,"pipes":[],"awaitDrainWriters":null},"_eventsCount":null},"stderr":{"_events":{"close":[null],"data":[null]},"_readableState":{"highWaterMark":65536,"buffer":[],"bufferIndex":0,"length":0,"pipes":[],"awaitDrainWriters":null},"_eventsCount":null},"stdio":[{"fd":null,"flags":"w","mode":438,"flush":false,"bytesWritten":0,"_events":{},"_writableState":{"highWaterMark":65536,"length":0,"corked":0,"writelen":0,"bufferedIndex":0,"pendingcb":0},"_eventsCount":null,"readable":false},{"_events":{"close":[null],"data":[null]},"_readableState":{"highWaterMark":65536,"buffer":[],"bufferIndex":0,"length":0,"pipes":[],"awaitDrainWriters":null},"_eventsCount":null},{"_events":{"close":[null],"data":[null]},"_readableState":{"highWaterMark":65536,"buffer":[],"bufferIndex":0,"length":0,"pipes":[],"awaitDrainWriters":null},"_eventsCount":null}]} Para solucionar este problema, necesitamos capturar tanto stdout como stderr desde el comando para obtener la salida completa del comando y se hace de la siguiente manera:
-          const result = exec(args.command, { stdio: "pipe" , encoding: "utf8"} as any);
-          console.log(`Result: ${JSON.stringify(result)}`);
-          //Capture tanto stdout como stderr desde el comando
-          const output = (result.stdout?.toString() || "") + (result.stderr?.toString() || "");
-          console.log(`Output: ${output}`);
-          //Devuelve la salida del comando (o un mensaje de error si falló) al modelo como un mensaje de herramienta
-          //Por ejemplo, si el comando es rm README_old.md, ejecútelo y devuelva el resultado (que estará vacío si tiene éxito).
-          console.error(`Command: ${args.command}`);
-          console.log(`message: ${JSON.stringify(messages)}`);
+          const {stdout, stderr} = await execAsync(args.command, {encoding: "utf8"});
+          const output = (stdout) + (stderr);
           messages.push(
             { 
               role: "tool", 
