@@ -18,29 +18,6 @@ async function main() {
     baseURL: baseURL,
   });
 
-  const response = await client.chat.completions.create({
-    model: "anthropic/claude-haiku-4.5",
-    messages: [{ role: "user", content: prompt }],
-    tools: [
-      {
-        type: "function",
-        function: {
-          name: "Read",
-          description: "Read and return the contents of a file",
-          parameters: {
-            type: "object",
-            properties: {
-              file_path: {
-                type: "string",
-                description: "The path to the file to read",
-              },
-            },
-            required: ["file_path"],
-          },
-        },
-      },
-    ],
-  });
 
   //Obtenga el mensaje de la primera opción y luego extraiga la primera llamada de herramienta de la tool_calls array.
   const message = response.choices[0].message;
@@ -78,6 +55,29 @@ async function main() {
   */
   //ahora iteramos sobre los mensajes el response.choices[0].message.content es el mensaje que devuelve el modelo
   while (true) {
+    const response = await client.chat.completions.create({
+    model: "anthropic/claude-haiku-4.5",
+    messages: [{ role: "user", content: prompt }],
+    tools: [
+      {
+        type: "function",
+        function: {
+          name: "Read",
+          description: "Read and return the contents of a file",
+          parameters: {
+            type: "object",
+            properties: {
+              file_path: {
+                type: "string",
+                description: "The path to the file to read",
+              },
+            },
+            required: ["file_path"],
+          },
+        },
+      },
+    ],
+  });
     //  //Cualquiera que sea el mensaje que devuelva el modelo, agréguelo a su messages array. Si el modelo desea utilizar una herramienta, la respuesta contendrá una tool_calls matriz:
     messages.push({
       role: "assistant",
@@ -96,7 +96,6 @@ async function main() {
     //Verifique la respuesta del modelo para ver si solicita utilizar alguna herramienta. Si hay llamadas a herramientas presentes:
     //a. Ejecute cada herramienta solicitada (pero no imprima su resultado en stdout).
     if (response.choices[0].message.tool_calls && response.choices[0].message.tool_calls.length > 0) {
-      executeTool();
       ////b. Agregue el resultado de cada llamada de herramienta a su messages array. El resultado de cada herramienta debe:
       // Tener el role campo establecido en "tool"
       // Haga referencia a la correspondiente tool_call_id
