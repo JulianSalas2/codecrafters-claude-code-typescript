@@ -63,8 +63,8 @@ async function main() {
   //Ya tienes un historial de conversación inicial: el messages matriz con el mensaje del usuario. Ahora necesitas almacenar esta matriz para que pueda persistir en todas las iteraciones, ya que el bucle le agregará continuamente nuevos mensajes: [
   //   { "role": "user", "content": "Summarize the README for me." }
   // ]
-  const messages = [
-    { role: "user", content: prompt, tool_calls: [{ id: toolCall?.id, type: toolCall?.type, function: { name: toolCall?.type === "function" ? toolCall.function.name : "", arguments: toolCall?.type === "function" ? toolCall.function.arguments : "" } }] }
+  const messages:OpenAI.Chat.ChatCompletionMessageParam[] = [
+    { role: "user", content: prompt }
   ];
 
   //Inicie el bucle con la misma solicitud de API que ya tiene (enviando su messages y especificaciones de herramientas para el modelo). La diferencia es que esta solicitud ahora se encuentra en un bucle, lo que le permite ejecutarse varias veces.
@@ -80,12 +80,7 @@ async function main() {
   while (true) {
     const response = await client.chat.completions.create({
       model: "anthropic/claude-haiku-4.5",
-      messages: [
-        {
-          role: "user",
-          content: message.content,
-        },
-      ],
+      messages: messages,
     });
     //  //Cualquiera que sea el mensaje que devuelva el modelo, agréguelo a su messages array. Si el modelo desea utilizar una herramienta, la respuesta contendrá una tool_calls matriz:
     messages.push({
@@ -104,7 +99,7 @@ async function main() {
     });
     //Verifique la respuesta del modelo para ver si solicita utilizar alguna herramienta. Si hay llamadas a herramientas presentes:
     //a. Ejecute cada herramienta solicitada (pero no imprima su resultado en stdout).
-    if (message.tool_calls && message.tool_calls.length > 0) {
+    if (response.choices[0].message.tool_calls && response.choices[0].message.tool_calls.length > 0) {
       executeTool();
       ////b. Agregue el resultado de cada llamada de herramienta a su messages array. El resultado de cada herramienta debe:
       // Tener el role campo establecido en "tool"
@@ -113,20 +108,11 @@ async function main() {
       messages.push({
         role: "tool",
         content: "Tool executed successfully",
-        tool_calls: [
-          {
-            id: message.tool_calls[0].id,
-            type: message.tool_calls[0].type,
-            function: {
-              name: message.tool_calls[0].type === "function" ? message.tool_calls[0].function.name : "",
-              arguments: message.tool_calls[0].type === "function" ? message.tool_calls[0].function.arguments : ""
-            }
-          }
-        ]
+        tool_call_id: response.choices[0].message.tool_calls[0].id,
       });
     }
     //Continúe el bucle hasta que el modelo responda sin solicitar ninguna herramienta (cuando tool_calls falta o está vacío). En este punto, imprima el mensaje final content a stdout y salir.
-    if (!message.tool_calls || message.tool_calls.length === 0) {
+    if (!response.choices[0].message.tool_calls || response.choices[0].message.tool_calls.length === 0) {
       const content = response.choices[0].message.content;
       console.log(content);
       break;
@@ -142,7 +128,7 @@ async function main() {
   console.error("Logs from your program will appear here!");
 
   // TODO: Uncomment the lines below to pass the first stage
-  if(message.tool_calls && message.tool_calls.length > 0) {
+  if(response.choices[0].message.tool_calls && response.choices[0].message.tool_calls.length > 0) {
     executeTool();
   } else {
     console.log(response.choices[0].message.content);
